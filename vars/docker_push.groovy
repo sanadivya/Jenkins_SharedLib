@@ -1,21 +1,20 @@
-def call(String Project, String ImageTag, String dockerhubuser) {
+def call(String Project, String ImageTag, String DockerHubUser) {
     withCredentials([usernamePassword(
         credentialsId: 'docker',
-        passwordVariable: 'dockerhubpass',
-        usernameVariable: 'dockerhubuser'
+        usernameVariable: 'DH_USER',
+        passwordVariable: 'DH_TOKEN'
     )]) {
-        bat '''
-            echo %dockerhubpass% | docker login -u %dockerhubuser% --password-stdin
-        '''
-        bat """
-            docker push %dockerhubuser%/${Project}:${ImageTag}
-        """
+        writeFile file: '.docker-password', text: env.DH_TOKEN
+
+        try {
+            bat '''
+                docker login -u "%DH_USER%" --password-stdin < ".docker-password"
+                if errorlevel 1 exit /b 1
+            '''
+
+            bat "docker push ${DockerHubUser}/${Project}:${ImageTag}"
+        } finally {
+            bat 'if exist ".docker-password" del /q ".docker-password"'
+        }
     }
 }
-
-// def call(String Project, String ImageTag, String dockerhubuser){
-//   withCredentials([usernamePassword(credentialsId: 'docker', passwordVariable: 'dockerhubpass', usernameVariable: 'dockerhubuser')]) {
-//       sh "docker login -u ${dockerhubuser} -p ${dockerhubpass}"
-//   }
-//   sh "docker push ${dockerhubuser}/${Project}:${ImageTag}"
-// }
