@@ -1,5 +1,5 @@
 def call(){
-  sh "trivy fs ."
+  sh "/opt/homebrew/bin/trivy fs ."
 }
 
 // def call() {
